@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Expense Tracker 2.0 — A modern, responsive personal expense tracker with category aggregation, visual analytics, and light/dark themes.">
+  <title>Expense Tracker 2.0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Apply saved or system theme before paint to prevent flash of unstyled theme
+    (function () {
+      const saved = localStorage.getItem('et2_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Expense Tracker <span class="badge-version">2.0</span></h1>
+          <p class="brand-subtitle">Smart category aggregation &amp; instant analytics</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="currency-picker">
+          <label for="currencySelect" class="sr-only">Currency</label>
+          <select id="currencySelect" class="select-control" title="Display currency">
+            <option value="₹">₹ INR</option>
+            <option value="$">$ USD</option>
+            <option value="€">€ EUR</option>
+            <option value="£">£ GBP</option>
+          </select>
+        </div>
+
+        <button id="importBtn" type="button" class="btn btn-ghost" title="Import data.txt (JSON)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span class="btn-label">Import</span>
+        </button>
+        <input type="file" id="importFileInput" accept=".txt,.json,application/json,text/plain" hidden>
+
+        <button id="exportBtn" type="button" class="btn btn-ghost" title="Export as data.txt for Python v2.0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span class="btn-label">Export</span>
+        </button>
+
+        <button id="themeToggle" type="button" class="theme-toggle" aria-label="Toggle light or dark theme" aria-pressed="false" title="Switch theme">
+          <span class="theme-icon theme-icon-sun" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+          </span>
+          <span class="theme-icon theme-icon-moon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </span>
+          <span id="themeLabel" class="theme-label">Light</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Summary KPI Cards -->
+    <section class="kpi-grid" aria-label="Expense summary">
+      <article class="card kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Total Spent</span>
+          <span class="kpi-pill kpi-pill-primary">All Categories</span>
+        </div>
+        <div id="totalSpentValue" class="kpi-value mono">₹0</div>
+        <p class="kpi-meta" id="totalEntriesMeta">0 active categories</p>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Top Category</span>
+          <span class="kpi-pill kpi-pill-accent">Highest</span>
+        </div>
+        <div id="topCategoryName" class="kpi-value">—</div>
+        <p class="kpi-meta" id="topCategoryAmount">No expenses recorded yet</p>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Average / Category</span>
+          <span class="kpi-pill">Mean</span>
+        </div>
+        <div id="avgCategoryValue" class="kpi-value mono">₹0</div>
+        <p class="kpi-meta" id="nextIdMeta">Next ID: #1</p>
+      </article>
+    </section>
+
+    <!-- Primary Workspace Grid -->
+    <section class="workspace-grid">
+      <!-- Left Column: Add Expense Form + Breakdown Chart -->
+      <div class="stack-col">
+        <article class="card panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Add Expense</h2>
+              <p class="panel-subtitle">Matching categories automatically combine totals.</p>
+            </div>
+          </div>
+
+          <form id="expenseForm" class="expense-form" novalidate>
+            <div class="field">
+              <label for="categoryInput" class="field-label">Category</label>
+              <input
+                type="text"
+                id="categoryInput"
+                name="category"
+                class="input-control"
+                placeholder="e.g. FOOD, TRAVEL, RENT"
+                autocomplete="off"
+                list="categorySuggestions"
+                required
+              >
+              <datalist id="categorySuggestions">
+                <option value="FOOD">
+                <option value="GROCERIES">
+                <option value="TRANSPORT">
+                <option value="UTILITIES">
+                <option value="ENTERTAINMENT">
+                <option value="SHOPPING">
+                <option value="HEALTH">
+              </datalist>
+            </div>
+
+            <div class="field">
+              <label for="amountInput" class="field-label">Amount</label>
+              <div class="input-with-prefix">
+                <span id="amountCurrencyPrefix" class="input-prefix">₹</span>
+                <input
+                  type="number"
+                  id="amountInput"
+                  name="amount"
+                  class="input-control"
+                  placeholder="0.00"
+                  step="any"
+                  min="0.01"
+                  required
+                >
+              </div>
+            </div>
+
+            <p id="formFeedback" class="form-feedback" role="status" aria-live="polite"></p>
+
+            <div class="quick-chips" aria-label="Quick category suggestions">
+              <button type="button" class="chip" data-category="FOOD">Food</button>
+              <button type="button" class="chip" data-category="TRAVEL">Travel</button>
+              <button type="button" class="chip" data-category="BILLS">Bills</button>
+              <button type="button" class="chip" data-category="SHOPPING">Shopping</button>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Add Expense
+            </button>
+          </form>
+        </article>
+
+        <article class="card panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Spending Breakdown</h2>
+              <p class="panel-subtitle">Share by category</p>
+            </div>
+          </div>
+
+          <div id="chartContainer" class="chart-wrap">
+            <div class="donut-box">
+              <svg id="donutSvg" viewBox="0 0 180 180" class="donut-svg" role="img" aria-label="Category spending donut chart">
+                <circle cx="90" cy="90" r="68" class="donut-track" />
+                <g id="donutSegments"></g>
+              </svg>
+              <div class="donut-center">
+                <span class="donut-center-label">Total</span>
+                <span id="donutTotalLabel" class="donut-center-value mono">₹0</span>
+              </div>
+            </div>
+            <ul id="chartLegend" class="chart-legend"></ul>
+          </div>
+        </article>
+      </div>
+
+      <!-- Right Column: Expense Ledger -->
+      <article class="card panel ledger-panel">
+        <div class="panel-header ledger-header">
+          <div>
+            <h2 class="panel-title">Expense Ledger</h2>
+            <p class="panel-subtitle">Synced locally in browser &amp; compatible with <code>data.txt</code></p>
+          </div>
+          <div class="ledger-controls">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input type="search" id="searchInput" class="input-control search-input" placeholder="Filter categories..." aria-label="Filter categories">
+            </div>
+
+            <select id="sortSelect" class="select-control" aria-label="Sort expenses">
+              <option value="id-asc">ID (1 → 9)</option>
+              <option value="id-desc">ID (9 → 1)</option>
+              <option value="value-desc">Amount (High → Low)</option>
+              <option value="value-asc">Amount (Low → High)</option>
+              <option value="key-asc">Category (A → Z)</option>
+            </select>
+
+            <button id="clearAllBtn" type="button" class="btn btn-danger-ghost" title="Clear all expenses">
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+          <div class="empty-illustration" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2"/>
+              <path d="M7 9h10M7 13h6M7 17h4"/>
+            </svg>
+          </div>
+          <h3>No expenses recorded yet</h3>
+          <p>Add your first expense on the left, import an existing <code>data.txt</code> file, or load sample data to explore.</p>
+          <button id="loadSampleBtn" type="button" class="btn btn-secondary">Load Sample Data</button>
+        </div>
+
+        <div id="tableWrapper" class="table-wrapper" hidden>
+          <table class="expense-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Category</th>
+                <th scope="col">Share</th>
+                <th scope="col" class="text-right">Value</th>
+                <th scope="col" class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expenseTableBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>Expense Tracker 2.0 • Static web app ready for GitHub Pages • Data stays private in your browser</p>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

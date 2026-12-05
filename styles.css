@@ -492,22 +492,42 @@ body {
 }
 
 .input-with-prefix {
-  position: relative;
   display: flex;
   align-items: center;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition), background-color var(--transition), box-shadow var(--transition);
+}
+
+.input-with-prefix:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  background: var(--bg-surface);
 }
 
 .input-prefix {
-  position: absolute;
-  left: 12px;
+  padding-left: 12px;
+  padding-right: 4px;
   font-weight: 600;
   color: var(--text-muted);
   pointer-events: none;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .input-with-prefix .input-control {
   width: 100%;
-  padding-left: 30px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding-left: 4px;
+}
+
+.input-with-prefix .input-control:focus {
+  border: none;
+  box-shadow: none;
+  background: transparent;
 }
 
 .quick-chips {

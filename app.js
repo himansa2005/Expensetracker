@@ -236,10 +236,12 @@
 
   // Currency Management
   function applyCurrency(symbol) {
-    currentCurrency = symbol;
-    localStorage.setItem(CURRENCY_KEY, symbol);
-    els.currencySelect.value = symbol;
-    els.amountCurrencyPrefix.textContent = symbol;
+    const validValues = Array.from(els.currencySelect.options, (opt) => opt.value);
+    const normalized = validValues.includes(symbol) ? symbol : '₹';
+    currentCurrency = normalized;
+    localStorage.setItem(CURRENCY_KEY, normalized);
+    els.currencySelect.value = normalized;
+    els.amountCurrencyPrefix.textContent = normalized.trim();
     render();
   }
 
